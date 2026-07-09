@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  resumes      Resume[]
+}
+
+model Resume {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobTitle  String
+  company   String
+  jobDesc   String
+  pdfKey    String
+  imageKey  String
+  pdfUrl    String
+  imageUrl  String
+  createdAt DateTime  @default(now())
+  analysis  Analysis?
+}
+
+model Analysis {
+  id             String   @id @default(uuid())
+  resumeId       String   @unique
+  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  overallScore   Int
+  atsScore       Int
+  toneScore      Int
+  contentScore   Int
+  structureScore Int
+  skillsScore    Int
+  feedbackJson   Json
+  createdAt      DateTime @default(now())
+}
