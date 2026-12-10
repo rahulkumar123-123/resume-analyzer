@@ -61,3 +61,11 @@ model UsageEvent {
 
   @@index([userId, createdAt])
 }
+
+// Uploaded files, used when Cloudflare R2 is not configured.
+model StoredFile {
+  key         String   @id
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}
