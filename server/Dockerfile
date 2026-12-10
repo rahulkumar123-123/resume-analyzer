@@ -7,4 +7,4 @@ RUN npm install
 COPY . .
 RUN npm run build
 EXPOSE 4000
-CMD ["npm", "start"]
+CMD ["sh", "-c", "npm run db:deploy && npm start"]

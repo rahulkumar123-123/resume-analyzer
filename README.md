@@ -1,140 +1,66 @@
-# AI Resume Analyzer
+# Resumind: AI resume analyzer
 
-An AI-powered resume analyzer and ATS scorer. Upload a resume (PDF) and a job
-description, and get back category scores — ATS fit, tone, content, structure,
-and skills match — along with actionable, specific feedback. Scoring is done by
-Claude via vision input on the *rendered* resume image, so layout and formatting
-are taken into account the way an actual ATS or recruiter would see them, not
-just the raw extracted text.
+Upload a resume (PDF or Word), paste a job description, and get five category scores, matched and
+missing keywords, line-by-line rewrites and tips.
 
-## Features
+**Features:** landing page and pricing, Google and email sign-in, dashboard, history with search,
+settings (name, password, delete account), monthly free limit, private file storage.
 
-- 📄 Upload a resume PDF alongside a target job description
-- 🎯 Category-level scoring: ATS fit, tone, content, structure, skills match
-- 💡 Actionable, specific improvement tips per category (not generic advice)
-- 🖼️ Vision-based analysis — Claude reads the resume as an image, so formatting
-  and layout issues that hurt ATS parsing are actually caught
-- 🔐 Secure auth with short-lived access tokens + httpOnly refresh cookies
-- ☁️ Resume PDFs and thumbnails stored in Cloudflare R2, not the app server
+**Stack:** React, Vite, TypeScript, Tailwind, Zustand · Express, Prisma, PostgreSQL · Claude API · Cloudflare R2
 
-## How it works
+## Run it on your computer
 
-1. User uploads a resume PDF + pastes a job description
-2. The PDF is rendered to an image client-side and uploaded to Cloudflare R2
-3. The server sends the rendered image (via Claude's vision input) along with
-   the job description to the Anthropic API
-4. Claude returns structured category scores and tips, which are persisted and
-   displayed on the results page
-
-## Tech Stack
-
-| Layer     | Tech |
-|-----------|------|
-| Client    | React + Vite + TypeScript + Tailwind + Zustand + React Router |
-| Server    | Express + TypeScript + Prisma + PostgreSQL |
-| Storage   | Cloudflare R2 (S3-compatible) — PDF + thumbnail |
-| AI        | Anthropic API (Claude, vision input) |
-| Auth      | JWT access + refresh tokens, bcrypt password hashing |
-
-## Architecture notes
-
-- **Token handling:** access tokens live in memory (Zustand store), refresh
-  tokens are set as httpOnly cookies. This avoids exposing tokens to
-  `localStorage`/`sessionStorage`, which sidesteps a common XSS token-theft
-  vector.
-- **Why image input over text extraction:** `server/src/services/ai.service.ts`
-  sends the *rendered* resume image rather than extracted text, since a
-  resume's formatting, whitespace, and layout materially affect how ATS
-  systems and recruiters parse it. Text extraction alone would lose that
-  signal.
-- **Secrets stay server-side:** API keys and DB credentials are never exposed
-  to the client — all Anthropic and R2 calls happen from the Express server.
-
-## Project structure
-
-```
-resume-analyzer/
-├── client/     # React frontend (pages / components / store / api)
-└── server/     # Express API + Prisma (routes / controllers / services)
-```
-
-See each folder's internals for routes/controllers/services (server) and
-pages/components/store/api (client).
-
-## Getting started
-
-### 1. Database
-
-Spin up a free Postgres instance on [Neon](https://neon.tech) or
-[Supabase](https://supabase.com) and grab the connection string.
-
-### 2. Cloudflare R2
-
-Create a bucket in [Cloudflare R2](https://dash.cloudflare.com) (free tier
-gives you 10GB). Create an API token with R2 read/write access, then enable
-public access on the bucket (or attach a custom domain) so uploaded
-images/PDFs can be served back to the client.
-
-### 3. Anthropic API key
-
-Grab a key from [console.anthropic.com](https://console.anthropic.com).
-
-### 4. Environment variables
+You need Node 20+, a PostgreSQL database (free on [Neon](https://neon.tech)) and an
+[Anthropic API key](https://console.anthropic.com) (analysis calls are billed to it).
 
 ```bash
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
-
-Fill in `server/.env` with your DB, R2, and Anthropic credentials. Generate
-random JWT secrets with:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-
-Use separate generated values for `JWT_ACCESS_SECRET` and
-`JWT_REFRESH_SECRET`.
-
-### 5. Install & run
-
-```bash
-# from repo root
-npm install --workspaces
-
-# set up the database schema
+npm install
+cp server/.env.example server/.env      # then fill it in
 cd server
-npx prisma migrate dev --name init
-
-# run both apps (two terminals, from repo root)
-npm run dev --workspace=server
-npm run dev --workspace=client
-```
-
-- Client: http://localhost:5173
-- Server: http://localhost:4000
-
-## Deployment
-
-**Client** — push to GitHub, import into [Vercel](https://vercel.com), set the
-root directory to `client`, and add `VITE_API_URL` pointing at your deployed
-backend.
-
-**Server** — deploy to [Render](https://render.com) or
-[Railway](https://railway.app) using the included `Dockerfile` (or the
-platform's native Node.js build). Set every variable from `.env.example` in
-the platform's dashboard, then run:
-
-```bash
 npx prisma migrate deploy
+npx prisma generate
+cd ..
+npm run dev:server                       # terminal 1
+npm run dev:client                       # terminal 2, then open http://localhost:5173
 ```
 
-after the first deploy to apply the schema.
+In `server/.env` you must set `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and
+`ANTHROPIC_API_KEY`. Make each secret with
+`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+R2 is optional locally: without it, files are saved in `server/uploads/`.
 
-> **Note on Render + Prisma:** if you're deploying on Render with Docker, make
-> sure `schema.prisma` includes
-> `binaryTargets = ["native", "debian-openssl-3.0.x"]` and that the
-> Dockerfile installs OpenSSL (`apt-get install -y openssl`). Skipping this
-> causes an OpenSSL version mismatch at runtime that only shows up in
-> production, not locally.
+**The database must be empty.** The tables changed from the first version, so create a new database
+(or reset the old one, which deletes its data).
 
+## Turn on Google sign-in
+
+1. Open [Google Cloud Console](https://console.cloud.google.com) and create a project.
+2. Under **Google Auth Platform**, fill in the app name and your email, with audience **External**.
+3. Under **Clients**, create an OAuth client of type **Web application**.
+4. Add **Authorized JavaScript origins**: `http://localhost:5173`, and later your Vercel URL.
+5. Copy the **Client ID** into `GOOGLE_CLIENT_ID` in `server/.env` and restart the server.
+
+No client secret or redirect URI is needed. While the Google app is in testing mode, add your own
+email as a test user, and publish the app before sharing it.
+
+If someone signs in with Google using an email that already has a password account, the accounts are
+joined and the old password is removed (email ownership was never verified for it). They can set a
+new one in Settings.
+
+## Deploy
+
+**Backend (Render, Docker, root directory `server`)**: set every variable from `server/.env.example`,
+plus `NODE_ENV=production`, `TRUST_PROXY=2` and `CLIENT_URL=https://your-app.vercel.app`.
+R2 is required here. The container applies database migrations when it starts.
+
+**Frontend (Vercel, root directory `client`)**: first replace `YOUR-BACKEND.onrender.com` in
+`client/vercel.json` with your Render address. Do not set `VITE_API_URL`; the rewrite keeps the
+login cookie on your own domain.
+
+If you used R2 before, turn **off** public access on the bucket. Files are now served only to their owner.
+
+## Not included yet
+
+- Real payments (the Pro plan shows "Coming soon")
+- Email verification and password reset by email
+- A privacy policy page (Google may ask for one when you publish the sign-in app)

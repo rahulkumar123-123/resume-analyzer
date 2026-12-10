@@ -8,3 +8,5 @@ build/
 client/dist
 server/dist
 generated/
+server/uploads/
+*.tsbuildinfo

@@ -7,16 +7,15 @@ export interface AuthRequest extends Request {
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Missing or invalid Authorization header" });
+  if (!header?.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Please sign in to continue." });
   }
-
-  const token = header.split(" ")[1];
   try {
-    const payload = verifyAccessToken(token);
-    req.userId = payload.userId;
+    req.userId = verifyAccessToken(header.slice(7)).userId;
     next();
   } catch {
-    return res.status(401).json({ error: "Invalid or expired token" });
+    res.status(401).json({ error: "Your session expired. Please sign in again." });
   }
 }
+
+export const userId = (req: Request) => (req as AuthRequest).userId!;

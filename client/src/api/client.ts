@@ -1,40 +1,55 @@
 import axios from "axios";
-import { useAuthStore } from "../store/authStore";
+import { useAuthStore, Session } from "../store/authStore";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+// Same-origin "/api" (Vite proxy in development, Vercel rewrite in production)
+// keeps the login cookie first-party, so browsers do not block it.
+export const API_URL = import.meta.env.VITE_API_URL || "/api";
 
-export const api = axios.create({
-  baseURL: API_URL,
-  withCredentials: true, // send the httpOnly refresh cookie
-});
+export const api = axios.create({ baseURL: API_URL, withCredentials: true });
 
-// Attach the in-memory access token to every request
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// If a request fails with 401, try refreshing the access token once, then retry
+let refreshing: Promise<Session | null> | null = null;
+
+/** Restores the session from the refresh cookie. Parallel callers share one request. */
+export function refreshSession() {
+  refreshing ??= axios
+    .post(`${API_URL}/auth/refresh`, {}, { withCredentials: true })
+    .then(({ status, data }) => {
+      const session = status === 200 ? (data as Session) : null;
+      useAuthStore.getState().setSession(session);
+      return session;
+    })
+    .catch(() => {
+      useAuthStore.getState().setSession(null);
+      return null;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+    // Auth endpoints return 401 for wrong credentials, which a refresh cannot fix.
+    if (error.response?.status === 401 && !original._retry && !original.url?.startsWith("/auth/")) {
       original._retry = true;
-      try {
-        const { data } = await axios.post(
-          `${API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-        useAuthStore.getState().setAccessToken(data.accessToken);
-        original.headers.Authorization = `Bearer ${data.accessToken}`;
-        return api(original);
-      } catch {
-        useAuthStore.getState().logout();
-      }
+      if (await refreshSession()) return api(original);
     }
     return Promise.reject(error);
   }
 );
+
+export function errorMessage(err: unknown) {
+  if (axios.isAxiosError(err)) {
+    return err.response?.data?.error || "Could not reach the server. Check your connection and try again.";
+  }
+  return "Something went wrong. Please try again.";
+}
