@@ -1,24 +1,30 @@
 import { create } from "zustand";
 
-interface User {
+export interface User {
   id: string;
   email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  hasPassword: boolean;
+  hasGoogle: boolean;
 }
+
+export interface Session { accessToken: string; user: User }
 
 interface AuthState {
+  ready: boolean; // false until we know whether the visitor is signed in
   accessToken: string | null;
   user: User | null;
-  setAuth: (accessToken: string, user: User) => void;
-  setAccessToken: (accessToken: string) => void;
-  logout: () => void;
+  setSession: (session: Session | null) => void;
+  setUser: (user: User) => void;
 }
 
-// Access token lives only in memory (not localStorage) — safer against XSS.
-// Refresh token lives in an httpOnly cookie set by the server.
+// The access token lives only in memory; the refresh token is an httpOnly cookie.
 export const useAuthStore = create<AuthState>((set) => ({
+  ready: false,
   accessToken: null,
   user: null,
-  setAuth: (accessToken, user) => set({ accessToken, user }),
-  setAccessToken: (accessToken) => set({ accessToken }),
-  logout: () => set({ accessToken: null, user: null }),
+  setSession: (session) =>
+    set({ ready: true, accessToken: session?.accessToken ?? null, user: session?.user ?? null }),
+  setUser: (user) => set({ user }),
 }));

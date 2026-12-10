@@ -1,27 +1,21 @@
-import * as pdfjsLib from "pdfjs-dist";
-import pdfWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
+/** Renders page 1 of a PDF to a PNG, used as the thumbnail. pdf.js is loaded only when needed. */
+export async function pdfPreview(file: File): Promise<Blob | null> {
+  try {
+    const [pdfjs, worker] = await Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.mjs?url"),
+    ]);
+    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
-
-/**
- * Renders page 1 of a PDF File to a PNG data URL, so the AI can
- * "see" the resume's actual layout/formatting rather than just raw text.
- */
-export async function pdfFileToImage(file: File): Promise<{ dataUrl: string; base64: string }> {
-  const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const page = await pdf.getPage(1);
-
-  const viewport = page.getViewport({ scale: 2 }); // higher scale = sharper thumbnail
-  const canvas = document.createElement("canvas");
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  const context = canvas.getContext("2d")!;
-
-  await page.render({ canvasContext: context, viewport }).promise;
-
-  const dataUrl = canvas.toDataURL("image/png");
-  const base64 = dataUrl.split(",")[1];
-
-  return { dataUrl, base64 };
+    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 1.5 });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d")!, viewport }).promise;
+    return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  } catch {
+    return null; // the analysis works without a thumbnail
+  }
 }

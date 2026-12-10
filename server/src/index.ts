@@ -1,8 +1,7 @@
 import "dotenv/config";
 import app from "./app";
+import { env } from "./lib/env";
 
-const PORT = process.env.PORT || 4000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.listen(env.port, () => {
+  console.log(`Server running on http://localhost:${env.port}`);
 });

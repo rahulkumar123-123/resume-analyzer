@@ -9,11 +9,16 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id           String       @id @default(uuid())
+  email        String       @unique
+  name         String?
+  avatarUrl    String?
+  passwordHash String?
+  googleId     String?      @unique
+  tokenVersion Int          @default(0)
+  createdAt    DateTime     @default(now())
   resumes      Resume[]
+  usageEvents  UsageEvent[]
 }
 
 model Resume {
@@ -21,14 +26,16 @@ model Resume {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobTitle  String
-  company   String
+  company   String    @default("")
   jobDesc   String
-  pdfKey    String
-  imageKey  String
-  pdfUrl    String
-  imageUrl  String
+  fileName  String
+  mimeType  String
+  fileKey   String
+  imageKey  String?
   createdAt DateTime  @default(now())
   analysis  Analysis?
+
+  @@index([userId, createdAt])
 }
 
 model Analysis {
@@ -43,4 +50,14 @@ model Analysis {
   skillsScore    Int
   feedbackJson   Json
   createdAt      DateTime @default(now())
+}
+
+// One row per analysis run, so deleting a resume does not reset the monthly limit.
+model UsageEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
