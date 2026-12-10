@@ -6,7 +6,7 @@ missing keywords, line-by-line rewrites and tips.
 **Features:** landing page and pricing, Google and email sign-in, dashboard, history with search,
 settings (name, password, delete account), monthly free limit, private file storage.
 
-**Stack:** React, Vite, TypeScript, Tailwind, Zustand · Express, Prisma, PostgreSQL · Claude API · Cloudflare R2
+**Stack:** React, Vite, TypeScript, Tailwind, Zustand · Express, Prisma, PostgreSQL · Claude API · Cloudflare R2 (optional)
 
 ## Run it on your computer
 
@@ -27,7 +27,7 @@ npm run dev:client                       # terminal 2, then open http://localhos
 In `server/.env` you must set `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and
 `ANTHROPIC_API_KEY`. Make each secret with
 `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-R2 is optional locally: without it, files are saved in `server/uploads/`.
+R2 is optional: without it, uploaded files are stored in the database.
 
 **The database must be empty.** The tables changed from the first version, so create a new database
 (or reset the old one, which deletes its data).
@@ -51,13 +51,13 @@ new one in Settings.
 
 **Backend (Render, Docker, root directory `server`)**: set every variable from `server/.env.example`,
 plus `NODE_ENV=production`, `TRUST_PROXY=2` and `CLIENT_URL=https://your-app.vercel.app`.
-R2 is required here. The container applies database migrations when it starts.
+R2 is optional (leave the R2 variables out to store files in the database). The container applies database migrations when it starts.
 
 **Frontend (Vercel, root directory `client`)**: first replace `YOUR-BACKEND.onrender.com` in
 `client/vercel.json` with your Render address. Do not set `VITE_API_URL`; the rewrite keeps the
 login cookie on your own domain.
 
-If you used R2 before, turn **off** public access on the bucket. Files are now served only to their owner.
+If you use R2, keep public access **off** on the bucket. Files are served only to their owner.
 
 ## Not included yet
 
