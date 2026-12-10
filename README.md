@@ -6,12 +6,13 @@ missing keywords, line-by-line rewrites and tips.
 **Features:** landing page and pricing, Google and email sign-in, dashboard, history with search,
 settings (name, password, delete account), monthly free limit, private file storage.
 
-**Stack:** React, Vite, TypeScript, Tailwind, Zustand · Express, Prisma, PostgreSQL · Claude API · Cloudflare R2 (optional)
+**Stack:** React, Vite, TypeScript, Tailwind, Zustand · Express, Prisma, PostgreSQL · Gemini or Claude API · Cloudflare R2 (optional)
 
 ## Run it on your computer
 
-You need Node 20+, a PostgreSQL database (free on [Neon](https://neon.tech)) and an
-[Anthropic API key](https://console.anthropic.com) (analysis calls are billed to it).
+You need Node 20+, a PostgreSQL database (free on [Neon](https://neon.tech)) and one AI key:
+a free [Gemini API key](https://aistudio.google.com) (no card; low daily limits, and Google may use
+free-tier data to improve its products) or an [Anthropic API key](https://console.anthropic.com) with credits.
 
 ```bash
 npm install
@@ -25,7 +26,7 @@ npm run dev:client                       # terminal 2, then open http://localhos
 ```
 
 In `server/.env` you must set `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and
-`ANTHROPIC_API_KEY`. Make each secret with
+`GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. Make each secret with
 `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 R2 is optional: without it, uploaded files are stored in the database.
 

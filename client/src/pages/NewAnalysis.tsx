@@ -2,6 +2,8 @@ import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { analyzeResume, createResume } from "../api/resumes";
 import { errorMessage } from "../api/client";
+import { aiNotice, fetchConfig } from "../api/account";
+import { useAsync } from "../lib/useAsync";
 import { pdfPreview } from "../lib/pdfToImage";
 import Dropzone from "../components/Dropzone";
 import Scanning from "../components/Scanning";
@@ -13,6 +15,7 @@ export default function NewAnalysis() {
   const [status, setStatus] = useState<"" | "Uploading your resume…" | "Reading and scoring your resume…">("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { data: config } = useAsync(fetchConfig, []);
 
   const bind = (key: keyof typeof form) => ({
     value: form[key],
@@ -63,7 +66,7 @@ export default function NewAnalysis() {
       </label>
       <ErrorNote message={error} />
       <button className="btn-primary py-4 text-lg" disabled={Boolean(status)}>Analyze resume</button>
-      <p className="text-sm text-muted">Your resume is sent to Anthropic's AI for analysis.</p>
+      <p className="text-sm text-muted">{config && aiNotice(config)}</p>
     </form>
   );
 }

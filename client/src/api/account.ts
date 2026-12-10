@@ -1,7 +1,12 @@
 import { api } from "./client";
 import type { Session, User } from "../store/authStore";
 
-export interface Config { googleClientId: string; freeMonthlyLimit: number }
+export interface Config { googleClientId: string; freeMonthlyLimit: number; aiProvider: "gemini" | "anthropic" }
+
+export const aiNotice = (config: Config | null) =>
+  config?.aiProvider === "gemini"
+    ? "Your resume is sent to Google's Gemini AI for analysis. On Google's free plan, Google may use what is sent to improve its products."
+    : "Your resume is sent to Anthropic's Claude AI for analysis."
 export interface Usage { used: number; limit: number }
 
 export const fetchConfig = async () => (await api.get<Config>("/config")).data;

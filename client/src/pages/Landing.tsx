@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { fetchConfig } from "../api/account";
+import { aiNotice, fetchConfig } from "../api/account";
 import { useAsync } from "../lib/useAsync";
 import { useAuthStore } from "../store/authStore";
 import { useReveal, useScrollProgress } from "../hooks/motion";
@@ -16,7 +16,7 @@ const features = [
   ["missing words", "The terms from the job description that your resume has, and the ones it lacks."],
   ["better lines", "Weak bullet points quoted from your resume, rewritten for you to copy. No invented numbers."],
   ["every version", "A history of what you uploaded, for which job, and how it scored."],
-  ["private files", "Only your account can open your uploads. They are sent to Anthropic's AI to be analyzed, and you can delete them."],
+  ["private files", "Only your account can open your uploads, and you can delete them at any time."],
 ];
 
 const keywords = ["react", "rest apis", "unit testing", "typescript", "accessibility", "sql", "ci/cd", "teamwork", "python"];
@@ -135,7 +135,7 @@ export default function Landing() {
 
       <footer className="px-5 pb-8 sm:px-10">
         <Reveal><LiveWord word="resumind" className="text-[18.5vw] lg:text-[15rem]" /></Reveal>
-        <p className="mt-6 text-sm text-muted">Scores are AI guidance, not a guarantee of an interview.</p>
+        <p className="mt-6 text-sm text-muted">Scores are AI guidance, not a guarantee of an interview. {config && aiNotice(config)}</p>
       </footer>
     </div>
   );

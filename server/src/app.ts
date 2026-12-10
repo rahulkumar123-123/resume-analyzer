@@ -19,7 +19,7 @@ app.use(cookieParser());
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 // Public settings the web app needs. The Google client ID is not a secret.
 app.get("/api/config", (_req, res) =>
-  res.json({ googleClientId: env.googleClientId, freeMonthlyLimit: env.freeMonthlyLimit })
+  res.json({ googleClientId: env.googleClientId, freeMonthlyLimit: env.freeMonthlyLimit, aiProvider: env.aiProvider })
 );
 
 app.use("/api/auth", authRoutes);
