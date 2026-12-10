@@ -12,7 +12,12 @@ export const env = {
   accessSecret: required("JWT_ACCESS_SECRET"),
   refreshSecret: required("JWT_REFRESH_SECRET"),
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
+  // "gemini" (free tier, no card) or "anthropic" (Claude, paid). Defaults to Gemini when its key is set.
+  aiProvider: (process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : "anthropic")) as "gemini" | "anthropic",
   anthropicModel: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+  geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-flash-latest",
+  geminiBaseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com",
   freeMonthlyLimit: Number(process.env.FREE_MONTHLY_LIMIT) || 5,
   r2: {
     accountId: process.env.R2_ACCOUNT_ID || "",
